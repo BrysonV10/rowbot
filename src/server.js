@@ -26,7 +26,7 @@ export function startServer(client) {
                         client_id: process.env.CONCEPT2_CLIENT_ID,
                         client_secret: process.env.CONCEPT2_CLIENT_SECRET,
                         grant_type: "authorization_code",
-                        scope: "user:read,results:read",
+                        scope: "user:read,results:write",
                         code,
                         redirect_uri: process.env.CONCEPT2_REDIRECT_URI
                     }));
