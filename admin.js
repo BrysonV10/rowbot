@@ -217,6 +217,7 @@ function grabActivities() {
             } catch (err) {
                 if (err?.response?.status === 401) {
                     console.log("Token expired. Attempting to refresh...");
+try {
                     const refreshRes = await axios.post("https://log.concept2.com/oauth/access_token", new URLSearchParams({
                         client_id: process.env.CONCEPT2_CLIENT_ID,
                         client_secret: process.env.CONCEPT2_CLIENT_SECRET,
@@ -229,7 +230,19 @@ function grabActivities() {
                     dbHelpers.updateTokens(user.discord_id, token, refreshRes.data.refresh_token, user.concept2_account_id);
                     console.log("✅ Token successfully refreshed.");
                     response = await fetchActivities(token);
+} catch (refreshErr) {
+    if (refreshErr.response?.status === 400 && refreshErr.response?.data?.error === "invalid_grant") {
+        dbHelpers.clearTokens(user.discord_id);
+        console.error(`Refresh token for ${user.discord_username} was invalidated (invalid_grant). Cleared stored Concept2 tokens; user must re-authenticate via !row-setup.`);
+    } else if (refreshErr.response?.status === 403) {
+        console.error(`Missing required Concept2 API scope for ${user.discord_username}. User must re-authenticate via !row-setup.`);
+    }
+    throw refreshErr;
+}
                 } else {
+    if (err?.response?.status === 403) {
+        console.error(`Missing required Concept2 API scope for ${user.discord_username}. User must re-authenticate via !row-setup.`);
+    }
                     throw err; // rethrow if it's not a 401
                 }
             }

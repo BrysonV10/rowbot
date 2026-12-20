@@ -389,6 +389,10 @@ export async function startBot() {
                                 console.error("Retry posting activity failed:", retryErr.response?.data || retryErr.message);
                             }
                         }
+                    } else if (err.response?.status === 403) {
+                        console.error(`Missing required Concept2 API scope for ${user.discord_username}. User needs to re-authenticate via !row-setup.`);
+                        await interaction.editReply({ content: "Your Concept2 connection is missing required API permissions (scope). Please re-authenticate via `!row-setup` and try again." });
+                        return;
                     }
                     console.error("Failed to post activity:", err.response?.data || err.message);
                     await interaction.editReply({ content: "Failed to log activity to Concept2. Please try again later." });
@@ -443,6 +447,9 @@ async function syncAllUsers() {
                             console.error(`Retry sync failed for ${user.discord_username}:`, retryErr.message);
                         }
                     }
+                } else if (err.response?.status === 403) {
+                    console.error(`Missing required Concept2 API scope for ${user.discord_username}. User needs to re-authenticate via !row-setup.`);
+                    continue;
                 }
                 console.error(`Failed to sync user ${user.discord_username}:`, err.message);
             }
@@ -466,6 +473,11 @@ async function refreshUserToken(user) {
         console.log(`Refreshed token for ${user.discord_username}`);
         return access_token;
     } catch (err) {
+        if (err.response?.status === 400 && err.response?.data?.error === "invalid_grant") {
+            dbHelpers.clearTokens(user.discord_id);
+            console.error(`Refresh token for ${user.discord_username} was invalidated (invalid_grant). Cleared stored Concept2 tokens; user needs to re-authenticate via !row-setup.`);
+            return null;
+        }
         console.error(`Failed to refresh token for ${user.discord_username}:`, err.response?.data || err.message);
         return null;
     }
