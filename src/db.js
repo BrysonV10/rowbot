@@ -63,6 +63,12 @@ export const dbHelpers = {
             [accessToken, refreshToken, accountId, discordId]
         );
     },
+    clearTokens: (discordId) => {
+        return db.run(
+            "UPDATE users SET concept2_token = NULL, concept2_refresh_token = NULL WHERE discord_id = ?",
+            [discordId]
+        );
+    },
     setPledge: (discordId, pledge) => {
         return db.run("UPDATE users SET pledge = ? WHERE discord_id = ?", [pledge, discordId]);
     },
